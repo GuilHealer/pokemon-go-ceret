@@ -96,6 +96,89 @@
   </style>
 </head>
 
+<script>
+const WORKER_URL = "ceret-presentes.guil15-black.workers.dev
+;
+
+const formulario = document.getElementById("formulario");
+const resultado = document.getElementById("resultado");
+
+function obterDispositivo() {
+  let id = localStorage.getItem("ceret_presente_device");
+
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem("ceret_presente_device", id);
+  }
+
+  return id;
+}
+
+formulario.addEventListener("submit", async function(event) {
+  event.preventDefault();
+
+  const botao = formulario.querySelector("button");
+  const nome = document.getElementById("nome").value.trim();
+  const email = document.getElementById("email").value.trim();
+
+  botao.disabled = true;
+  botao.textContent = "Buscando seu presente...";
+  resultado.textContent = "";
+
+  try {
+    const resposta = await fetch(WORKER_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        nome: nome,
+        email: email,
+        dispositivo: obterDispositivo()
+      })
+    });
+
+    const dados = await resposta.json();
+
+    if (dados.sucesso) {
+      formulario.style.display = "none";
+
+      resultado.innerHTML =
+        "<h2>🎉 Seu presente chegou!</h2>" +
+        "<p>" +
+        (dados.repetido
+          ? "Você já tinha resgatado seu presente:"
+          : "Este é seu código exclusivo:") +
+        "</p>" +
+        "<div class='codigo' id='meuCodigo'></div>" +
+        "<button type='button' id='copiar'>Copiar código</button>" +
+        "<p>Feliz Natal, treinador! ❤️</p>";
+
+      document.getElementById("meuCodigo").textContent =
+        dados.codigo;
+
+      document.getElementById("copiar").onclick = async function() {
+        await navigator.clipboard.writeText(dados.codigo);
+        this.textContent = "Copiado! ✓";
+      };
+
+    } else {
+      resultado.textContent =
+        dados.mensagem || "Não foi possível realizar o resgate.";
+    }
+
+  } catch (erro) {
+    resultado.textContent =
+      "Erro de conexão. Tente novamente.";
+  }
+
+  botao.disabled = false;
+  botao.textContent = "Resgatar meu presente";
+});
+</script>
+</body>
+</html>
+
 <body>
   <main class="card">
     <div class="emoji">🎄🎁</div>
